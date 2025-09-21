@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Söz Tapmaca Oyunu</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            margin: 0;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        #game-board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            grid-gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 5px;
+        }
+
+        .tile {
+            width: 60px;
+            height: 60px;
+            font-size: 2em;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #ccc;
+            box-sizing: border-box;
+        }
+
+        .tile.correct {
+            background-color: #538d4e;
+            color: white;
+            border-color: #538d4e;
+        }
+
+        .tile.present {
+            background-color: #b59f3b;
+            color: white;
+            border-color: #b59f3b;
+        }
+
+        .tile.absent {
+            background-color: #787c7e;
+            color: white;
+            border-color: #787c7e;
+        }
+
+        #keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .key {
+            background-color: #d3d6da;
+            border: none;
+            padding: 15px 10px;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .key.correct {
+            background-color: #538d4e;
+            color: white;
+        }
+
+        .key.present {
+            background-color: #b59f3b;
+            color: white;
+        }
+
+        .key.absent {
+            background-color: #787c7e;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Söz Tapmaca Oyunu</h1>
+        <div id="game-board"></div>
+        <div id="keyboard"></div>
+        <div id="message-container"></div>
+    </div>
+    <script>
+        const words = [
+            "qapaz", "çörək", "dərzi", "kitab", "dəmir", "təmiz", "sevgi", "qəpik", "həyat", "torba", "daşlı", "qazan", "qarlı", "qərib", "təkan", "dərin", "səhər", "axşam", "barıt", "yazıq", "qarış", "payız", "armud", "tərif", "meyvə", "bazar", "gülüş", "oxucu", "yazar", "təmir", "qələm", "qaraj", "tozlu", "əncir", "güclü", "düşes", "böyük", "kiçik", "sakit", "sürət", "yavaş", "rahib", "geniş", "şəkil", "həzin", "sınaq", "qızıl", "gümüş", "dəstə", "paltar", "geyim", "dükan", "alver", "qiymə", "təmiz", "kirli", "səsli", "sakit", "işsiz", "varlı", "kasıb", "səfər", "zəfər", "maşın", "yolçu", "şəhər", "divar", "qatar", "bahar", "kədər", "həyət", "bağça"
+        ];
+
+        const word = words[Math.floor(Math.random() * words.length)].toUpperCase();
+        const gameBoard = document.getElementById('game-board');
+        const keyboard = document.getElementById('keyboard');
+        const messageContainer = document.getElementById('message-container');
+        let currentRow = 0;
+        let currentTile = 0;
+        let isGameOver = false;
+
+        function initializeBoard() {
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                for (let j = 0; j < 5; j++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    row.appendChild(tile);
+                }
+                gameBoard.appendChild(row);
+            }
+        }
+
+        function initializeKeyboard() {
+            const keys = [
+                "q,w,e,r,t,y,u,i,o,p,ş,ü",
+                "a,s,d,f,g,h,j,k,l,ö,ə,ç",
+                "z,x,c,v,b,n,m,ı,ğ,ə,ü,ö",
+                "enter,backspace"
+            ];
+            const specialKeys = ["ə", "i", "ş", "ç", "ü", "ö", "ğ", "ı"];
+
+            const keyboardRows = [
+                "Q,W,E,R,T,Y,U,İ,O,P,Ş",
+                "A,S,D,F,G,H,J,K,L,Ə,Ü",
+                "Z,X,C,V,B,N,M,Ç,Ğ,Ö,I",
+                "ENTER,BACKSPACE"
+            ];
+
+            keyboardRows.forEach(row => {
+                const keyboardRow = document.createElement('div');
+                keyboardRow.className = 'keyboard-row';
+                row.split(',').forEach(key => {
+                    const keyButton = document.createElement('button');
+                    keyButton.className = 'key';
+                    keyButton.textContent = key;
+                    keyButton.onclick = () => handleKeyPress(key);
+                    keyboardRow.appendChild(keyButton);
+                });
+                keyboard.appendChild(keyboardRow);
+            });
+        }
+
+        function handleKeyPress(key) {
+            if (isGameOver) return;
+            const row = gameBoard.children[currentRow];
+
+            if (key === "ENTER") {
+                if (currentTile === 5) {
+                    checkGuess();
+                } else {
+                    showMessage("Hələ 5 hərf yazmamısınız!");
+                }
+            } else if (key === "BACKSPACE") {
+                if (currentTile > 0) {
+                    currentTile--;
+                    const tile = row.children[currentTile];
+                    tile.textContent = '';
+                }
+            } else if (key.length === 1 && currentTile < 5) {
+                const tile = row.children[currentTile];
+                tile.textContent = key;
+                currentTile++;
+            }
+        }
+
+        function checkGuess() {
+            const guessRow = gameBoard.children[currentRow];
+            let guess = "";
+            for (let i = 0; i < 5; i++) {
+                guess += guessRow.children[i].textContent.toLowerCase();
+            }
+
+            if (guess.toLowerCase() === word.toLowerCase()) {
+                for (let i = 0; i < 5; i++) {
+                    guessRow.children[i].classList.add('correct');
+                }
+                showMessage("Təbrik edirik! Sözü tapdınız!");
+                isGameOver = true;
+                return;
+            }
+
+            const wordLetters = word.toLowerCase().split('');
+            const guessLetters = guess.toLowerCase().split('');
+
+            for (let i = 0; i < 5; i++) {
+                const tile = guessRow.children[i];
+                const letter = guessLetters[i];
+                
+                if (wordLetters[i] === letter) {
+                    tile.classList.add('correct');
+                    wordLetters[i] = null;
+                } else if (wordLetters.includes(letter)) {
+                    tile.classList.add('present');
+                    wordLetters[wordLetters.indexOf(letter)] = null;
+                } else {
+                    tile.classList.add('absent');
+                }
+            }
+
+            currentRow++;
+            currentTile = 0;
+            if (currentRow === 6) {
+                showMessage(`Təəssüf ki, uduzdunuz. Düzgün söz: ${word}`);
+                isGameOver = true;
+            }
+        }
+
+        function showMessage(message) {
+            messageContainer.textContent = message;
+            setTimeout(() => {
+                messageContainer.textContent = '';
+            }, 2000);
+        }
+
+        document.addEventListener('keyup', (e) => {
+            if (isGameOver) return;
+            let key = e.key.toUpperCase();
+            // Xüsusi Azərbaycan hərflərini dəstəkləmək üçün əlavə yoxlama
+            if (key === "ENTER" || key === "BACKSPACE" || /^[A-ZÖÇĞƏIÜŞ]$/.test(key)) {
+                handleKeyPress(key);
+            }
+        });
+
+        initializeBoard();
+        initializeKeyboard();
+    </script>
+</body>
+</html>
